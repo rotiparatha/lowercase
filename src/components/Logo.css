@@ -1,0 +1,28 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo-mark {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #f7f5ef; /* matches the icon's cream backdrop */
+}
+.logo-mark-fallback {
+  background: none;
+}
+
+.logo-text {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.logo-text-accent {
+  color: var(--accent);
+}

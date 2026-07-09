@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Storage rules: cover images and avatars.
+//   covers/{postId}   — any signed-in user may upload (image, < 5MB). World-readable.
+//   avatars/{uid}     — only the owner may upload their own avatar. World-readable.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size < 5 * 1024 * 1024;
+    }
+
+    match /covers/{postId} {
+      allow read: if true;
+      allow write: if request.auth != null && isImage();
+    }
+
+    match /avatars/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && isImage();
+    }
+  }
+}

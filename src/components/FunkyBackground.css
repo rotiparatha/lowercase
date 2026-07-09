@@ -1,0 +1,78 @@
+/* Funky ambient background — a fixed layer behind all content. */
+
+/* Playful doodle palette (tuned per theme). */
+:root {
+  --fk-indigo: #6366f1;
+  --fk-violet: #8b5cf6;
+  --fk-pink: #ec4899;
+  --fk-amber: #f59e0b;
+  --fk-teal: #14b8a6;
+  --fk-sky: #38bdf8;
+  --fk-opacity: 0.38;
+}
+:root.dark {
+  --fk-indigo: #818cf8;
+  --fk-violet: #a78bfa;
+  --fk-pink: #f472b6;
+  --fk-amber: #fbbf24;
+  --fk-teal: #2dd4bf;
+  --fk-sky: #56ccf8;
+  --fk-opacity: 0.30;
+}
+
+.funky-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* behind content, above body background */
+  overflow: hidden;
+  pointer-events: none;
+  --mx: 0;
+  --my: 0;
+}
+
+.funky-doodle {
+  position: absolute;
+  opacity: var(--fk-opacity);
+  will-change: transform;
+  /* Parallax: travel = cursor offset (-1..1) * depth (a px length). */
+  transform: translate3d(
+    calc(var(--mx) * var(--depth)),
+    calc(var(--my) * var(--depth)),
+    0
+  );
+}
+
+.funky-doodle-float {
+  display: block;
+  animation-name: funky-float;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@keyframes funky-float {
+  from {
+    transform: translateY(-10px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(12px) rotate(3deg);
+  }
+}
+
+/* Respect users who prefer less motion: hold everything still. */
+@media (prefers-reduced-motion: reduce) {
+  .funky-doodle {
+    transition: none;
+    transform: none;
+  }
+  .funky-doodle-float {
+    animation: none;
+  }
+}
+
+/* Trim density on small screens so it stays tasteful. */
+@media (max-width: 640px) {
+  .funky-bg {
+    --fk-opacity: 0.22;
+  }
+}

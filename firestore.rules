@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Security rules for the editorial blogging platform.
+//
+//   users    — public profiles. Only the owner may write their own doc.
+//   posts    — published posts are world-readable; drafts only by the author.
+//              Only authenticated users may create; only the author may edit/delete.
+//              Allows like toggles by any signed-in user (likes/likesCount only).
+//   comments — subcollection of posts. World-readable, authored by signed-in users,
+//              editable/deletable only by their author.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Returns true if the only fields changing are the like-related ones.
+    function onlyLikesChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['likes', 'likesCount']);
+    }
+
+    // Returns true if the only field changing is the comment counter.
+    function onlyCommentCountChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['commentsCount']);
+    }
+
+    // ---- User profiles ----
+    match /users/{uid} {
+      allow read: if true;
+      // A new profile can only be created by the user it belongs to.
+      allow create: if isOwner(uid) && request.resource.data.uid == uid;
+      // followers/following arrays are updated by other users (follow action),
+      // so allow any signed-in user to update those two fields; the owner can
+      // update everything on their own doc.
+      allow update: if isOwner(uid)
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['followers', 'following']));
+      allow delete: if isOwner(uid);
+    }
+
+    // ---- Posts ----
+    match /posts/{postId} {
+      allow read: if resource.data.published == true
+        || isOwner(resource.data.authorUid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorUid == request.auth.uid;
+
+      // Author may fully edit; anyone signed-in may toggle likes or the
+      // comment counter (the latter happens alongside comment writes).
+      allow update: if isOwner(resource.data.authorUid)
+        || (isSignedIn() && onlyLikesChanged())
+        || (isSignedIn() && onlyCommentCountChanged());
+
+      allow delete: if isOwner(resource.data.authorUid);
+
+      // ---- Comments (subcollection) ----
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.authorUid == request.auth.uid;
+        allow update, delete: if isOwner(resource.data.authorUid);
+      }
+    }
+  }
+}
